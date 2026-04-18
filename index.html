@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joel John — Software Engineer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: { primary: "#DEDBC8" },
+        fontFamily: { serif: ['"Instrument Serif"', 'serif'] },
+      },
+    },
+  };
+</script>
+
+<style>
+  * { font-family: 'Almarai', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif; }
+  html, body { background: #000; color: #E1E0CC; }
+  .italic, em, i, .font-serif { font-family: 'Instrument Serif', serif; font-style: italic; }
+
+  .noise-overlay {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.9 0 0 0 0 0.9 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 300px 300px;
+  }
+  .bg-noise {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.87 0 0 0 0 0.86 0 0 0 0 0.78 0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 260px 260px;
+  }
+
+  body::-webkit-scrollbar { width: 8px; }
+  body::-webkit-scrollbar-track { background: #000; }
+  body::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/framer-motion@11.11.17/dist/framer-motion.js"></script>
+<script>
+  // Normalize framer-motion global name.
+  window.framerMotion = window.framerMotion || window.Motion || window.FramerMotion;
+  // Minimal lucide shim for the two icons we need.
+  window.lucideIcons = {
+    ArrowRight: function (props) {
+      var p = props || {};
+      return React.createElement("svg", {
+        xmlns: "http://www.w3.org/2000/svg",
+        width: p.size || 24,
+        height: p.size || 24,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: p.color || "currentColor",
+        strokeWidth: p.strokeWidth || 2,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        style: p.style,
+        className: p.className,
+        dangerouslySetInnerHTML: { __html: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>' },
+      });
+    },
+    Check: function (props) {
+      var p = props || {};
+      return React.createElement("svg", {
+        xmlns: "http://www.w3.org/2000/svg",
+        width: p.size || 24,
+        height: p.size || 24,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: p.color || "currentColor",
+        strokeWidth: p.strokeWidth || 2,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        style: p.style,
+        className: p.className,
+        dangerouslySetInnerHTML: { __html: '<path d="M20 6 9 17l-5-5"/>' },
+      });
+    },
+  };
+  // Silence the known framer-motion key-warning noise.
+  (function () {
+    var origError = console.error;
+    console.error = function () {
+      var msg = arguments[0];
+      if (typeof msg === "string" && msg.indexOf('unique "key" prop') !== -1) return;
+      return origError.apply(this, arguments);
+    };
+  })();
+</script>
+
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react">
+const { useRef, useEffect, useState } = React;
+const { motion, useInView, useScroll, useTransform } = framerMotion;
+const { ArrowRight, Check } = window.lucideIcons;
+
+const HERO_VIDEO_URL = (function(){
+  try {
+    var loc = window.location;
+    var q = loc.search || "";
+    return loc.origin + loc.pathname.replace(/[^/]*$/, "") + "media/hero.mp4" + q;
+  } catch (_) {
+    return "media/hero.mp4";
+  }
+})();
+
+// Fetch the video once as a blob — the preview server needs the page's auth token and
+// video elements don't send it reliably. Components attach this blob URL to their <video>.
+let heroBlobPromise = null;
+function getHeroBlobUrl() {
+  if (!heroBlobPromise) {
+    heroBlobPromise = fetch(HERO_VIDEO_URL)
+      .then(r => { if (!r.ok) throw new Error("status " + r.status); return r.blob(); })
+      .then(b => URL.createObjectURL(b));
+  }
+  return heroBlobPromise;
+}
+
+function WordsPullUp({ text, className = "", style = {}, delay = 0, showAsterisk = false }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-10%" });
+  const words = text.split(" ");
+  return (
+    <span ref={ref} className={className} style={style}>
+      {words.map((word, i) => {
+        const isLast = i === words.length - 1;
+        return (
+          <span key={i} className="inline-block overflow-visible" style={{ marginRight: "0.22em" }}>
+            <motion.span
+              className="inline-block relative"
+              initial={{ y: 20, opacity: 0 }}
+              animate={inView ? { y: 0, opacity: 1 } : { y: 20, opacity: 0 }}
+              transition={{ duration: 0.8, delay: delay + i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span style={{ position: "relative" }}>
+                {word}
+                {showAsterisk && isLast && (
+                  <span style={{ position: "absolute", top: "0.65em", right: "-0.3em", fontSize: "0.31em", lineHeight: 1 }}>*</span>
+                )}
+              </span>
+            </motion.span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function WordsPullUpMultiStyle({ segments, className = "", wordDelay = 0.08, justify = "center" }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-10%" });
+  const allWords = [];
+  segments.forEach((seg, segIdx) => {
+    const parts = seg.text.split(" ").filter(Boolean);
+    parts.forEach((w, idx) => {
+      allWords.push({
+        word: w,
+        className: seg.className || "",
+        trailing: !(segIdx === segments.length - 1 && idx === parts.length - 1),
+      });
+    });
+  });
+  const jcls = justify === "start" ? "justify-start" : "justify-center";
+  return (
+    <span ref={ref} className={`inline-flex flex-wrap ${jcls} ${className}`}>
+      {allWords.map((w, i) => (
+        <span key={i} className="inline-block" style={{ marginRight: w.trailing ? "0.22em" : 0, paddingBottom: "0.08em", paddingRight: "0.04em" }}>
+          <motion.span
+            className={`inline-block ${w.className}`}
+            initial={{ y: 20, opacity: 0 }}
+            animate={inView ? { y: 0, opacity: 1 } : { y: 20, opacity: 0 }}
+            transition={{ duration: 0.8, delay: i * wordDelay, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {w.word}
+          </motion.span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function AnimatedLetter({ char, progress, charProgress }) {
+  const opacity = useTransform(
+    progress,
+    [Math.max(0, charProgress - 0.1), charProgress + 0.05],
+    [0.2, 1]
+  );
+  return <motion.span style={{ opacity }}>{char}</motion.span>;
+}
+
+function ScrollRevealText({ text, className = "", style = {} }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.8", "end 0.2"],
+  });
+  const chars = text.split("");
+  return (
+    <p ref={ref} className={className} style={style}>
+      {chars.map((c, i) => (
+        <AnimatedLetter key={i} char={c} progress={scrollYProgress} charProgress={i / chars.length} />
+      ))}
+    </p>
+  );
+}
+
+function Navbar() {
+  const [hovered, setHovered] = useState(null);
+  const items = ["About", "Experience", "Projects", "Skills", "Resume"];
+  return (
+    <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20">
+      <nav className="bg-black rounded-b-2xl md:rounded-b-3xl px-4 py-2 md:px-8 md:py-3 flex items-center gap-3 sm:gap-6 md:gap-12 lg:gap-14">
+        {items.map((item, i) => (
+          <a key={item} href="#"
+             className="text-[10px] sm:text-xs md:text-sm tracking-wide whitespace-nowrap transition-colors"
+             style={{ color: hovered === i ? "#E1E0CC" : "rgba(225, 224, 204, 0.8)" }}
+             onMouseEnter={() => setHovered(i)}
+             onMouseLeave={() => setHovered(null)}>
+            {item}
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Hero() {
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end end"],
+  });
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onMeta = () => setVideoReady(true);
+    const onErr = () => setVideoError(true);
+    v.addEventListener("loadedmetadata", onMeta);
+    v.addEventListener("error", onErr);
+
+    // Shared blob URL for the video element (preview-server auth workaround).
+    let cancelled = false;
+    getHeroBlobUrl().then((url) => {
+      if (cancelled) return;
+      v.src = url;
+      v.load();
+    }).catch(() => {
+      if (!cancelled) setVideoError(true);
+    });
+
+    if (v.readyState >= 1) setVideoReady(true);
+    return () => {
+      cancelled = true;
+      v.removeEventListener("loadedmetadata", onMeta);
+      v.removeEventListener("error", onErr);
+    };
+  }, []);
+
+  // Smoothed scroll->video scrubbing using rAF lerp. Direct assignment of currentTime
+  // per scroll event is jittery because browsers only decode keyframes on seek; easing
+  // the target time frame-by-frame gives a much smoother feel.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    let raf = 0;
+    let current = 0;
+    let target = 0;
+    let running = true;
+
+    const unsub = scrollYProgress.on("change", (p) => {
+      if (!v.duration || Number.isNaN(v.duration)) return;
+      target = Math.max(0, Math.min(v.duration - 0.05, p * v.duration));
+    });
+
+    const loop = () => {
+      if (!running) return;
+      if (v.duration && !Number.isNaN(v.duration)) {
+        // Ease current toward target (~15% per frame ≈ smooth 250ms settle).
+        current += (target - current) * 0.15;
+        if (Math.abs(target - current) > 0.002) {
+          try { v.currentTime = current; } catch (_) {}
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    return () => { running = false; cancelAnimationFrame(raf); unsub(); };
+  }, [scrollYProgress, videoReady]);
+
+  return (
+    <section ref={sectionRef} className="relative w-full" style={{ height: "400vh" }}>
+      <div className="sticky top-0 h-screen w-full p-4 md:p-6">
+        <div className="relative w-full h-full rounded-2xl md:rounded-[2rem] overflow-hidden bg-[#0a0a0a]">
+          <video
+            ref={videoRef}
+            className="absolute inset-0 w-full h-full object-cover"
+            muted
+            playsInline
+            preload="auto"
+            style={{ transform: "scale(1.12) translate(-1.5%, -2%)", transformOrigin: "center center" }}
+          />
+          <div className="noise-overlay absolute inset-0 opacity-[0.7] mix-blend-overlay pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60 pointer-events-none" />
+          {/* Watermark mask — bottom-right corner, blends into the gradient */}
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              right: 0,
+              bottom: 0,
+              width: "clamp(90px, 14%, 180px)",
+              height: "clamp(30px, 5%, 60px)",
+              background: "radial-gradient(ellipse at bottom right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.75) 50%, rgba(0,0,0,0) 100%)",
+            }}
+          />
+
+          {videoError && (
+            <div className="absolute top-4 right-4 z-30 text-xs bg-black/60 text-red-300 px-3 py-2 rounded-lg">
+              Video failed to load
+            </div>
+          )}
+
+          <Navbar />
+
+          {/* Vertical Prisma on the LEFT edge, reads bottom-to-top */}
+          <div className="absolute left-0 top-0 bottom-0 flex items-center pointer-events-none z-10 pl-3 md:pl-6 overflow-hidden">
+            <h1
+              className="font-medium"
+              style={{
+                color: "#E1E0CC",
+                lineHeight: 0.9,
+                letterSpacing: "-0.05em",
+                writingMode: "sideways-lr",
+                WebkitWritingMode: "sideways-lr",
+                whiteSpace: "nowrap",
+                fontSize: "min(14vh, 11vw)",
+              }}
+            >
+              <WordsPullUp text="Joel" showAsterisk={true} />
+            </h1>
+          </div>
+
+          <div className="absolute bottom-0 left-0 right-0 px-5 sm:px-8 md:px-12 pb-8 md:pb-10">
+            <div className="grid grid-cols-12 gap-4 md:gap-8 items-end">
+              <div className="col-span-12 md:col-span-7 relative">
+                {/* heading now on the left edge; this column intentionally empty to preserve the grid */}
+              </div>
+
+              <div className="col-span-12 md:col-span-5 flex flex-col gap-5 sm:gap-6">
+                <motion.p
+                  className="text-xs sm:text-sm md:text-base"
+                  style={{ color: "rgba(222, 219, 200, 0.7)", lineHeight: 1.2 }}
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: 0.9, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+                  Product-focused software engineer building scalable full-stack applications and AI-powered systems. I work across React, TypeScript, Node, and the modern GenAI stack to ship interfaces and services that feel fast and hold up in production.
+                </motion.p>
+
+                <motion.button
+                  className="group inline-flex items-center gap-2 hover:gap-3 transition-all bg-primary rounded-full pl-5 pr-1 py-1 self-start"
+                  style={{ color: "#0a0a0a" }}
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: 0.9, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+                  <span className="font-medium text-sm sm:text-base whitespace-nowrap">See my work</span>
+                  <span className="bg-black rounded-full w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-transform group-hover:scale-110">
+                    <ArrowRight size={16} color="#E1E0CC" strokeWidth={1.75} />
+                  </span>
+                </motion.button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section className="bg-black py-20 sm:py-28 md:py-36 px-4 md:px-6">
+      <div className="bg-[#101010] rounded-2xl md:rounded-[2rem] max-w-6xl mx-auto px-6 sm:px-10 md:px-16 py-16 sm:py-20 md:py-28 text-center">
+        <div className="text-[10px] sm:text-xs tracking-[0.15em] uppercase mb-8 sm:mb-10" style={{ color: "#DEDBC8" }}>
+          About
+        </div>
+        <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl max-w-3xl mx-auto"
+            style={{ color: "#E1E0CC", lineHeight: 0.92, letterSpacing: "-0.02em" }}>
+          <WordsPullUpMultiStyle
+            segments={[
+              { text: "I am Joel John,", className: "font-normal" },
+              { text: "a software engineer.", className: "italic font-serif" },
+              { text: "I work across full-stack systems, cloud infrastructure, and Generative AI.", className: "font-normal" },
+            ]}
+          />
+        </h2>
+        <div className="mt-10 sm:mt-14 md:mt-16 max-w-2xl mx-auto">
+          <ScrollRevealText
+            text="Over the last two years I have shipped secure full-stack services on AWS Lambda, modernized CI/CD pipelines, migrated enterprise financial modules to the cloud, and contributed to open-source frameworks including LangChain — reducing API latency by 250ms and deployment lead time by 40% along the way."
+            className="text-xs sm:text-sm md:text-base leading-relaxed"
+            style={{ color: "#DEDBC8" }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CardWrapper({ index, children, className = "" }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-100px" });
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ scale: 0.95, opacity: 0 }}
+      animate={inView ? { scale: 1, opacity: 1 } : { scale: 0.95, opacity: 0 }}
+      transition={{ duration: 0.9, delay: index * 0.15, ease: [0.22, 1, 0.36, 1] }}
+      className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+function VideoCard({ index }) {
+  const vref = useRef(null);
+  useEffect(() => {
+    const v = vref.current;
+    if (!v) return;
+    let cancelled = false;
+    getHeroBlobUrl().then((url) => {
+      if (cancelled) return;
+      v.src = url;
+      v.load();
+      v.play().catch(() => {});
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  return (
+    <CardWrapper index={index} className="relative rounded-2xl overflow-hidden bg-[#212121] lg:h-full min-h-[360px]">
+      <video
+        ref={vref}
+        className="absolute inset-0 w-full h-full object-cover"
+        autoPlay loop muted playsInline
+        style={{ transform: "scale(1.14) translate(-1.5%, -2.5%)", transformOrigin: "center center" }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+      {/* Watermark mask */}
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          right: 0,
+          bottom: 0,
+          width: "clamp(70px, 28%, 140px)",
+          height: "clamp(24px, 9%, 44px)",
+          background: "radial-gradient(ellipse at bottom right, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 55%, rgba(0,0,0,0) 100%)",
+        }}
+      />
+      <div className="absolute bottom-5 left-5 right-5">
+        <p className="text-lg sm:text-xl font-medium" style={{ color: "#E1E0CC" }}>
+          Shipping software<br />that lasts.
+        </p>
+      </div>
+    </CardWrapper>
+  );
+}
+
+function FeatureCard({ index, number, title, items }) {
+  return (
+    <CardWrapper index={index} className="relative rounded-2xl bg-[#212121] lg:h-full min-h-[360px] p-5 sm:p-6 flex flex-col">
+      <div className="flex items-start justify-between">
+        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#2a2a2a] to-[#1a1a1a] border border-white/5 flex items-center justify-center">
+          <span className="text-xs font-mono" style={{ color: "#DEDBC8" }}>J{number}</span>
+        </div>
+        <span className="text-xs text-gray-500 font-mono">{number}</span>
+      </div>
+      <h3 className="mt-5 sm:mt-6 text-lg sm:text-xl font-medium" style={{ color: "#E1E0CC" }}>
+        {title}
+      </h3>
+      <ul className="mt-4 flex-1 space-y-2.5">
+        {items.map((item, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-gray-400 leading-snug">
+            <Check size={14} className="mt-0.5 shrink-0" color="#DEDBC8" strokeWidth={2.25} />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <a href="#" className="mt-6 inline-flex items-center gap-2 text-xs sm:text-sm group" style={{ color: "#DEDBC8" }}>
+        Learn more
+        <span className="inline-block transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+          <ArrowRight size={14} style={{ transform: "rotate(-45deg)" }} strokeWidth={1.75} />
+        </span>
+      </a>
+    </CardWrapper>
+  );
+}
+
+function Features() {
+  return (
+    <section className="relative min-h-screen bg-black px-4 md:px-6 py-20 md:py-28">
+      <div className="absolute inset-0 bg-noise opacity-[0.15] pointer-events-none" />
+      <div className="relative max-w-6xl mx-auto">
+        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-normal max-w-3xl mb-16 sm:mb-20 md:mb-24"
+            style={{ lineHeight: 1.15, letterSpacing: "-0.01em" }}>
+          <span className="block">
+            <WordsPullUpMultiStyle segments={[{ text: "Full-stack engineering across web, cloud, and AI.", className: "" }]} justify="start" />
+          </span>
+          <span className="block text-gray-500">
+            <WordsPullUpMultiStyle segments={[{ text: "Built for scale. Shipped with craft.", className: "" }]} justify="start" />
+          </span>
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 lg:h-[480px] gap-3 sm:gap-2 md:gap-1">
+          <VideoCard index={0} />
+          <FeatureCard index={1} number="01" title="Full-Stack Engineering."
+            items={[
+              "React, Next.js, and TypeScript on the frontend.",
+              "Node.js services, REST and GraphQL APIs.",
+              "PostgreSQL, DynamoDB, and schema design.",
+              "Responsive, accessible, real-time UIs.",
+            ]} />
+          <FeatureCard index={2} number="02" title="Generative AI Systems."
+            items={[
+              "RAG pipelines with Pinecone, Chroma, and Mongo.",
+              "LLM integration and prompt engineering with LangChain.",
+              "Secure parsing pipelines for sensitive user data.",
+            ]} />
+          <FeatureCard index={3} number="03" title="Cloud & DevOps."
+            items={[
+              "AWS Lambda, SQS, EC2, S3; GCP and Azure.",
+              "CI/CD with GitHub Actions — 40% faster deploys.",
+              "Observability with Splunk and Datadog.",
+            ]} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function App() {
+  return (
+    <div className="bg-black min-h-screen" style={{ color: "#E1E0CC" }}>
+      <Hero />
+      <About />
+      <Features />
+      <footer className="bg-black py-12 px-6 text-center text-xs text-gray-600">
+        © Joel John
+      </footer>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+
+</body>
+</html>
